@@ -1,6 +1,5 @@
 // eslint-disable-next-line import/no-nodejs-modules
 import type { EventEmitter } from 'node:events';
-import type { ITimeZoneRepresentation } from '@comunica/types';
 import type { Term } from '@rdfjs/types';
 
 export function eventToPromise(event: EventEmitter): Promise<void> {
@@ -8,15 +7,24 @@ export function eventToPromise(event: EventEmitter): Promise<void> {
     event.on('end', resolve).on('error', reject));
 }
 
-export function reverse(str: string): string {
-  return [ ...str ].reverse().join('');
+/**
+ * Stamps a removed add-tag with its removal time.
+ * @param addTag UUID of the removed add-tag
+ * @param removedAt time of the removal
+ * @return lexical form of a {@link CRDT.DT_STAMP_UUID} literal
+ */
+export function stampTag(addTag: string, removedAt: Date): string {
+  return `${addTag}--${removedAt.toISOString()}`;
 }
 
-export function extractTimeZone(date: Date): ITimeZoneRepresentation {
-  return {
-    zoneHours: date.getTimezoneOffset() / 60,
-    zoneMinutes: date.getTimezoneOffset() % 60,
-  };
+/**
+ * Splits a remove-tag into the parts provided to {@link stampTag}.
+ * @param removeTag lexical form of a {@link CRDT.DT_UUID} or {@link CRDT.DT_STAMP_UUID} literal
+ * @return UUID of the removed add-tag, and its removal time in epoch milliseconds or NaN when it has no valid stamp
+ */
+export function parseRemoveTag(removeTag: string): { addTag: string; removedAt: number } {
+  const [ addTag, stamp ] = removeTag.split('--');
+  return { addTag, removedAt: Date.parse(stamp) };
 }
 
 export const prefixCrdt = 'https://rdf-set-crdt.knows.idlab.ugent.be/';
@@ -27,7 +35,7 @@ export const prefixCrdt = 'https://rdf-set-crdt.knows.idlab.ugent.be/';
  * :a :b :c .
  * [] CRDT:tagging <<( :a :b :c )>> ;
  *    CRDT:add "10591359-7b29-44f1-99df-e2e2bbf53adc"^^CRDT:uuid
- *    CRDT:delete "2010-06-21T11:28:01Z---b4074a77-f529-4bfc-95f5-008b2f777261"^^CRDT:stamp-uuid
+ *    CRDT:delete "b4074a77-f529-4bfc-95f5-008b2f777261--2010-06-21T11:28:01.000Z"^^CRDT:stamp-uuid
  *    CRDT:delete "c269c6ec-b9b5-487e-aa93-f118b5af6842"^^CRDT:uuid
  */
 export enum CRDT {

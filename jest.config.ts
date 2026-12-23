@@ -1,25 +1,20 @@
-import type { Config } from '@jest/types';
+import type { Config } from 'jest';
 
-const config: Config.InitialOptions = {
+const config: Config = {
   collectCoverage: true,
   coveragePathIgnorePatterns: [
     '/test/',
     '/node_modules/',
   ],
-  coverageProvider: 'babel',
   moduleFileExtensions: [
     'ts',
     'js',
   ],
-  testEnvironment: 'node',
   testMatch: [
     '<rootDir>/test/**/*-test.ts',
   ],
   transform: {
-    '\\.ts$': [ 'ts-jest', {
-      // Enabling this can fix issues when using prereleases of typings packages
-      // isolatedModules: true
-    }],
+    '\\.ts$': 'ts-jest',
   },
   // The default test timeout is not enough for engine tests, but is enough for packages
   testTimeout: 20_000,

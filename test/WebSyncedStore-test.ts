@@ -5,7 +5,7 @@ import { DataFactoryUuid } from '../lib/DataFactoryUuid';
 import { eventToPromise } from '../lib/utils';
 import { WebSyncedStore } from '../lib/WebSyncedStore';
 import { basicTestContent, prefix } from './data';
-import { startServer, stopServer, TEST_SERVER_PORT } from './public/webserver';
+import { startServer, stopServer, TEST_SERVER_PORT, webSource } from './public/webserver';
 import { getIter, getStoreIter } from './utils';
 
 describe('Web Synced Store', () => {
@@ -21,14 +21,14 @@ describe('Web Synced Store', () => {
   });
 
   it('Single store communication', async() => {
-    const clearCrdt = new WebSyncedStore({ dataFactory: DF, webSource: `http://localhost:${TEST_SERVER_PORT}/test.nq` });
+    const clearCrdt = new WebSyncedStore({ dataFactory: DF, webSource });
     await clearCrdt.pullData();
     const store = RdfStore.createDefault();
     await eventToPromise(store.import(basicTestContent(DF)));
     (<any>clearCrdt).store = store;
     await clearCrdt.pushData();
 
-    const crdt = new WebSyncedStore({ dataFactory: DF, webSource: `http://localhost:${TEST_SERVER_PORT}/test.nq` });
+    const crdt = new WebSyncedStore({ dataFactory: DF, webSource });
     await crdt.pullData();
     await expect(getStoreIter(crdt).toArray()).resolves.toHaveLength(4);
 
@@ -38,13 +38,13 @@ describe('Web Synced Store', () => {
   it('store B can remove what A has created', async() => {
     const DF1 = new DataFactoryUuid();
     const DF2 = new DataFactoryUuid();
-    const crdt1 = new WebSyncedStore({ dataFactory: DF1, webSource: `http://localhost:${TEST_SERVER_PORT}/test.nq` });
+    const crdt1 = new WebSyncedStore({ dataFactory: DF1, webSource });
     // Clear server
     await crdt1.pullData();
     await eventToPromise(crdt1.removeMatches());
     await crdt1.pushData();
     await expect(getIter(crdt1).toArray()).resolves.toHaveLength(0);
-    const crdt2 = new WebSyncedStore({ dataFactory: DF2, webSource: `http://localhost:${TEST_SERVER_PORT}/test.nq` });
+    const crdt2 = new WebSyncedStore({ dataFactory: DF2, webSource });
 
     // 1 makes, sends, 2 fetches and removes, 1 fetches and is removed
     // Test would fail using merge: if I or server has, I has (naive add-wins).
@@ -64,8 +64,8 @@ describe('Web Synced Store', () => {
     // Remote is now empty.
     const DF1 = new DataFactoryUuid();
     const DF2 = new DataFactoryUuid();
-    const crdt1 = new WebSyncedStore({ dataFactory: DF1, webSource: `http://localhost:${TEST_SERVER_PORT}/test.nq` });
-    const crdt2 = new WebSyncedStore({ dataFactory: DF2, webSource: `http://localhost:${TEST_SERVER_PORT}/test.nq` });
+    const crdt1 = new WebSyncedStore({ dataFactory: DF1, webSource });
+    const crdt2 = new WebSyncedStore({ dataFactory: DF2, webSource });
     await crdt1.pullData();
     await crdt2.pullData();
 
@@ -90,8 +90,8 @@ describe('Web Synced Store', () => {
     // Remote is now empty.
     const DF1 = new DataFactoryUuid();
     const DF2 = new DataFactoryUuid();
-    const crdt1 = new WebSyncedStore({ dataFactory: DF1, webSource: `http://localhost:${TEST_SERVER_PORT}/test.nq` });
-    const crdt2 = new WebSyncedStore({ dataFactory: DF2, webSource: `http://localhost:${TEST_SERVER_PORT}/test.nq` });
+    const crdt1 = new WebSyncedStore({ dataFactory: DF1, webSource });
+    const crdt2 = new WebSyncedStore({ dataFactory: DF2, webSource });
     await crdt1.pullData();
     await crdt2.pullData();
 
@@ -118,13 +118,13 @@ describe('Web Synced Store', () => {
     // Remote is now empty.
     const DF1 = new DataFactoryUuid();
     const DF2 = new DataFactoryUuid();
-    const crdt1 = new WebSyncedStore({ dataFactory: DF1, webSource: `http://localhost:${TEST_SERVER_PORT}/test.nq` });
+    const crdt1 = new WebSyncedStore({ dataFactory: DF1, webSource });
     // Clear server
     await crdt1.pullData();
     await eventToPromise(crdt1.removeMatches());
     await crdt1.pushData();
     await expect(getIter(crdt1).toArray()).resolves.toHaveLength(0);
-    const crdt2 = new WebSyncedStore({ dataFactory: DF2, webSource: `http://localhost:${TEST_SERVER_PORT}/test.nq` });
+    const crdt2 = new WebSyncedStore({ dataFactory: DF2, webSource });
     await crdt1.pullData();
     await crdt2.pullData();
 
@@ -149,5 +149,19 @@ describe('Web Synced Store', () => {
     await eventToPromise(crdt2.import(wrap([ testTriple ])));
     await expect(getIter(crdt1).toArray()).resolves.toHaveLength(1);
     await expect(getIter(crdt2).toArray()).resolves.toHaveLength(1);
+  });
+
+  it('preserves literals containing triple term delimiters', async() => {
+    const writingStore = new WebSyncedStore({ dataFactory: new DataFactoryUuid(), webSource });
+    const readingStore = new WebSyncedStore({ dataFactory: new DataFactoryUuid(), webSource });
+    const testTriple = DF.quad(DF.namedNode(`${prefix}e`), DF.namedNode(`${prefix}e`), DF.literal('1 << 2 >> 3'));
+
+    await writingStore.pullData();
+    await eventToPromise(writingStore.import(wrap([ testTriple ])));
+    await writingStore.pushData();
+    await readingStore.pullData();
+
+    await expect(getIter(readingStore, testTriple.subject).map(quad => quad.object.value).toArray())
+      .resolves.toEqual([ testTriple.object.value ]);
   });
 });

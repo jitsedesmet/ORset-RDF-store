@@ -1,7 +1,5 @@
-import { expect } from '@playwright/test';
+import type { Literal } from '@rdfjs/types';
 import { wrap } from 'asynciterator';
-import type { Literal } from 'n3';
-import { DataFactory } from 'rdf-data-factory';
 import { CRDT, CrdtStore } from '../lib';
 import type { CrdtStoreArgs } from '../lib/CrdtStore';
 import { DataFactoryUuid } from '../lib/DataFactoryUuid';
@@ -33,7 +31,7 @@ describe('Crdt Store', () => {
       await expect(wrap(getStore(crdt1).match()).toArray()).resolves.toHaveLength(4);
 
       await expect(getStoreIter(crdt1).toArray()
-        .then(x => x.sort(compareTerm)), `running ${times}x`)
+        .then(x => x.sort(compareTerm)))
         .resolves.toEqual((await getStoreIter(crdt2).toArray()).sort(compareTerm));
     }
   });
@@ -94,18 +92,11 @@ describe('Crdt Store', () => {
   });
 
   it('does not break merge when adding to both CRDTs', async() => {
-    const failTest = false;
-    const DF1 = <DataFactoryUuid> (failTest ? new DataFactory({ blankNodePrefix: 'bnode' }) : new DataFactoryUuid());
-    const DF2 = <DataFactoryUuid> (failTest ? new DataFactory({ blankNodePrefix: 'bnode' }) : new DataFactoryUuid());
+    const DF1 = new DataFactoryUuid();
+    const DF2 = new DataFactoryUuid();
     const crdt1 = new CrdtStore({ dataFactory: DF1, initialCrdtState: basicTestContent(DF1) });
     await expect(getStoreIter(crdt1).toArray()).resolves.toHaveLength(4);
     const crdt2 = new CrdtStore({ dataFactory: DF2, initialCrdtState: basicTestContent(DF2) });
-
-    // Separate DFs result in same construction
-    if (failTest) {
-      await expect(getStoreIter(crdt1).toArray().then(x => x.sort(compareTerm)))
-        .resolves.toEqual((await getStoreIter(crdt2).toArray()).sort(compareTerm));
-    }
 
     await new Promise((resolve, reject) =>
       crdt1.import(wrap([ DF.quad(DF.namedNode(`${prefix}a`), DF.namedNode(`${prefix}a`), DF.namedNode(`${prefix}a`)) ]))

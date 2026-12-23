@@ -3,7 +3,7 @@ import { Parser, Writer } from 'n3';
 import { RdfStore } from 'rdf-stores';
 import type { CrdtStoreArgs } from './CrdtStore';
 import { CrdtStore } from './CrdtStore';
-import { eventToPromise, reverse } from './utils';
+import { eventToPromise } from './utils';
 
 export interface WebSyncedStoreOptions extends CrdtStoreArgs {
   fetch?: typeof fetch;
@@ -26,7 +26,7 @@ export class WebSyncedStore extends CrdtStore {
     super(option);
     this.fetch = option.fetch ?? fetch;
     this.webSource = option.webSource;
-    this.parser = new Parser({ factory: <any> this.DF, format: 'N-Quads' });
+    this.parser = new Parser({ factory: this.DF, format: 'N-Quads' });
     this.webSyncInterval = option.webSyncInterval ?? 0;
 
     this.registerWebPromise();
@@ -78,29 +78,14 @@ export class WebSyncedStore extends CrdtStore {
       throw new Error('Store should not sync without first pulling');
     }
 
-    const writer = new Writer({ factory: <any> this.DF, format: 'N-Quads' });
-    for await (const quad of wrap(this.store.match())) {
-      writer.addQuad(quad);
-    }
-    let text = await new Promise<string>((resolve, reject) => writer
-      .end((error: any, result: any) => {
-        if (error) {
-          reject(error);
-        }
-        resolve(result);
-      }));
-    // TODO: this is only a temporary fix because N3 generator is wrong.
-    text = text.replaceAll('<<', '<<(');
-    // >>> -> >)>> : >>> -> >>> -> >>)> -> >)>>
-    text = reverse(reverse(text).replaceAll('>>', '>>)'));
-
+    const quads = await wrap(this.store.match()).toArray();
     const response = await this.fetch(this.webSource, {
       method: 'PUT',
       headers: {
         // https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/ETag#avoiding_mid-air_collisions
         'If-Match': this.remoteEtag,
       },
-      body: text,
+      body: new Writer({ format: 'N-Quads' }).quadsToString(quads),
     });
 
     if (!response.ok) {

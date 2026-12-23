@@ -6,19 +6,19 @@
       "es2023",
       "dom"
     ],
-    "module": "commonjs",
-    "resolveJsonModule": true,
+    "module": "node20",
+    "types": ["node", "jest"],
 
     "strict": true,
     "strictFunctionTypes": true,
     "strictPropertyInitialization": true,
     "noImplicitOverride": true,
     "declaration": true,
-    "downlevelIteration": true,
     "inlineSources": true,
     "preserveConstEnums": true,
     "removeComments": false,
-    "sourceMap": true
+    "sourceMap": true,
+    "esModuleInterop": true
   },
   "include": [
     "lib/**/*"

@@ -1,6 +1,6 @@
-import type { Config } from '@jest/types';
+import type { Config } from 'jest';
 
-const config: Config.InitialOptions = {
+const config: Config = {
   collectCoverage: true,
   coveragePathIgnorePatterns: [
     '/test/',
@@ -17,8 +17,8 @@ const config: Config.InitialOptions = {
   ],
   transform: {
     '\\.ts$': [ 'ts-jest', {
-      // Enabling this can fix issues when using prereleases of typings packages
-      // isolatedModules: true
+      // Silences the advice to use isolatedModules, since that disables type-checking of tests
+      diagnostics: { ignoreCodes: [ 151002 ]},
     }],
   },
   // The default test timeout is not enough for engine tests, but is enough for packages

@@ -150,4 +150,19 @@ describe('Web Synced Store', () => {
     await expect(getIter(crdt1).toArray()).resolves.toHaveLength(1);
     await expect(getIter(crdt2).toArray()).resolves.toHaveLength(1);
   });
+
+  it('preserves literals containing triple term delimiters', async() => {
+    const webSource = `http://localhost:${TEST_SERVER_PORT}/test.nq`;
+    const writingStore = new WebSyncedStore({ dataFactory: new DataFactoryUuid(), webSource });
+    const readingStore = new WebSyncedStore({ dataFactory: new DataFactoryUuid(), webSource });
+    const testTriple = DF.quad(DF.namedNode(`${prefix}e`), DF.namedNode(`${prefix}e`), DF.literal('1 << 2 >> 3'));
+
+    await writingStore.pullData();
+    await eventToPromise(writingStore.import(wrap([ testTriple ])));
+    await writingStore.pushData();
+    await readingStore.pullData();
+
+    await expect(wrap(readingStore.match(testTriple.subject)).map(quad => quad.object.value).toArray())
+      .resolves.toEqual([ testTriple.object.value ]);
+  });
 });

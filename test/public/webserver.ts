@@ -1,17 +1,16 @@
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import { join } from 'node:path';
+import express from 'express';
 import type { RequestHandler } from 'express';
-
-const etag = require('etag');
-const express = require('express');
 
 // In-memory state – never written back to disk, so test suites don't pollute each other.
 let memContent = '';
 let memEtag = '';
 
 function contentEtag(content: string): string {
-  return etag(Buffer.from(content));
+  return `"${createHash('sha256').update(content).digest('base64url')}"`;
 }
 
 async function resetFromFile(): Promise<void> {

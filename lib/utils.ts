@@ -8,10 +8,6 @@ export function eventToPromise(event: EventEmitter): Promise<void> {
     event.on('end', resolve).on('error', reject));
 }
 
-export function reverse(str: string): string {
-  return [ ...str ].reverse().join('');
-}
-
 export function extractTimeZone(date: Date): ITimeZoneRepresentation {
   return {
     zoneHours: date.getTimezoneOffset() / 60,

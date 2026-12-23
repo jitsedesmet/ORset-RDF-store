@@ -5,7 +5,7 @@ import type { AsyncIterator } from 'asynciterator';
 import { wrap } from 'asynciterator';
 import { RdfStore } from 'rdf-stores';
 import type { DataFactoryUuid } from './DataFactoryUuid';
-import { attachEvent, CRDT, eventToPromise, getStampTime, prefixCrdt, stampTag, termString } from './utils';
+import { attachEvent, CRDT, eventToPromise, parseRemoveTag, prefixCrdt, stampTag, termString } from './utils';
 
 export interface CrdtStoreArgs {
   dataFactory: DataFactoryUuid;
@@ -28,7 +28,7 @@ export class CrdtStore implements Store {
    * List used to sequentialize all operations on the store.
    */
   public actionableList: EventEmitter[] = [];
-  protected store: Store;
+  protected store: RdfStore;
   protected readonly DF: DataFactoryUuid;
   protected now: () => Date;
   protected readonly expirationDuration: number;
@@ -39,7 +39,7 @@ export class CrdtStore implements Store {
     this.expirationDuration = args.expirationDuration ?? 0;
 
     const initial = args.initialCrdtState;
-    this.store = <Store> RdfStore.createDefault();
+    this.store = RdfStore.createDefault();
     if (initial) {
       this.sequentializeEvent(() => this.store.import(initial));
     }
@@ -258,10 +258,9 @@ export class CrdtStore implements Store {
     });
     if (this.expirationDuration > 0) {
       const oldestValidTime = this.now().getTime() - this.expirationDuration * 1_000;
-      // Remove old tombstones, malformed stamps are kept since dropping them could revive removed quads.
-      removeTaggers = removeTaggers.filter(({ object: tag }) =>
-        tag.termType !== 'Literal' || tag.datatype.value !== CRDT.DT_STAMP_UUID ||
-        !(getStampTime(tag.value) <= oldestValidTime));
+      // Remove old tombstones. Those without a valid stamp have a NaN removal time, and are kept.
+      removeTaggers = removeTaggers.filter(quad =>
+        !(parseRemoveTag(quad.object.value).removedAt <= oldestValidTime));
     }
     await new Promise(resolve => newStore.import(removeTaggers).on('end', resolve));
 
@@ -281,7 +280,7 @@ export class CrdtStore implements Store {
             const tag = addTagQuad.object.value;
             const deletesOnTagerWithSameTag =
               wrap(newStore.match(addTagQuad.subject, DF.namedNode(CRDT.DELETE), null, graph))
-                .filter(removeQuad => removeQuad.object.value.includes(tag));
+                .filter(removeQuad => parseRemoveTag(removeQuad.object.value).addTag === tag);
             if ((await deletesOnTagerWithSameTag.toArray()).length === 0) {
               push(addTagQuad);
             }
@@ -323,7 +322,7 @@ export class CrdtStore implements Store {
       otherStore = otherStore.store;
     }
     return this.sequentializeEvent(() => {
-      const newStore = <Store>RdfStore.createDefault();
+      const newStore = RdfStore.createDefault();
 
       return wrap(this.store.match()).append(wrap(otherStore.match()))
         .map(quad => quad.graph).uniq(graph => graph.value)

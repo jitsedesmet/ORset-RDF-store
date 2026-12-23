@@ -9,21 +9,22 @@ export function eventToPromise(event: EventEmitter): Promise<void> {
 
 /**
  * Stamps a removed add-tag with its removal time.
- * @param tag UUID of the removed add-tag
+ * @param addTag UUID of the removed add-tag
  * @param removedAt time of the removal
  * @return lexical form of a {@link CRDT.DT_STAMP_UUID} literal
  */
-export function stampTag(tag: string, removedAt: Date): string {
-  return `${tag}--${removedAt.toISOString()}`;
+export function stampTag(addTag: string, removedAt: Date): string {
+  return `${addTag}--${removedAt.toISOString()}`;
 }
 
 /**
- * Reads the removal time of a tag created by {@link stampTag}.
- * @param stampedTag lexical form of a {@link CRDT.DT_STAMP_UUID} literal
- * @return removal time in epoch milliseconds, NaN when malformed
+ * Splits a remove-tag into the parts provided to {@link stampTag}.
+ * @param removeTag lexical form of a {@link CRDT.DT_UUID} or {@link CRDT.DT_STAMP_UUID} literal
+ * @return UUID of the removed add-tag, and its removal time in epoch milliseconds or NaN when it has no valid stamp
  */
-export function getStampTime(stampedTag: string): number {
-  return Date.parse(stampedTag.split('--')[1]);
+export function parseRemoveTag(removeTag: string): { addTag: string; removedAt: number } {
+  const [ addTag, stamp ] = removeTag.split('--');
+  return { addTag, removedAt: Date.parse(stamp) };
 }
 
 export const prefixCrdt = 'https://rdf-set-crdt.knows.idlab.ugent.be/';

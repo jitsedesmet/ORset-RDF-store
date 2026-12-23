@@ -37,8 +37,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "yarn run build:ts",
-    "build:ts": "node \"node_modules/typescript/bin/tsc\"",
+    "build": "tsc",
+    "typecheck": "tsc --project tsconfig.eslint.json --noEmit",
     "clean": "git clean -dfx",
     "test": "jest",
     "lint": "eslint . --cache",
@@ -47,7 +47,6 @@
   },
   "dependencies": {
     "@rdfjs/types": "^2.0.1",
-    "@types/n3": "^1.26.6",
     "asynciterator": "^3.12.3",
     "n3": "^2.13.12",
     "rdf-data-factory": "^2.1.0",
@@ -58,6 +57,7 @@
     "@rubensworks/eslint-config": "^3.2.0",
     "@types/express": "^5.0.6",
     "@types/jest": "^30.0.0",
+    "@types/n3": "^1.26.6",
     "@types/node": "^26.6.12",
     "depcheck": "^1.4.7",
     "eslint": "^8.57.1",

@@ -1,29 +1,18 @@
 {
-  "compileOnSave": true,
   "compilerOptions": {
     "target": "es2023",
-    "lib": [
-      "es2023",
-      "dom"
-    ],
     "module": "node20",
-    "types": ["node", "jest"],
+    "types": ["node"],
 
     "strict": true,
-    "strictFunctionTypes": true,
-    "strictPropertyInitialization": true,
     "noImplicitOverride": true,
     "declaration": true,
     "inlineSources": true,
-    "preserveConstEnums": true,
-    "removeComments": false,
     "sourceMap": true,
-    "esModuleInterop": true
+    "esModuleInterop": true,
+    "isolatedModules": true
   },
   "include": [
     "lib/**/*"
-  ],
-  "exclude": [
-    "**/node_modules"
   ]
 }

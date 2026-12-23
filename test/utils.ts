@@ -7,8 +7,11 @@ export function getStore(crdt: CrdtStore): Store {
   return (<any>crdt).store;
 }
 
-export function getIter(crdt: CrdtStore): AsyncIterator<Quad> {
-  return wrap(crdt.match());
+export function getIter(
+  crdt: CrdtStore,
+  ...rest: Parameters<CrdtStore['match']>
+): AsyncIterator<Quad> {
+  return wrap(crdt.match(...rest));
 }
 
 export function getStoreIter(

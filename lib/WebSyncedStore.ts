@@ -17,7 +17,7 @@ export interface WebSyncedStoreOptions extends CrdtStoreArgs {
 export class WebSyncedStore extends CrdtStore {
   protected fetch: typeof fetch;
   protected webSource: string;
-  protected parser: Parser;
+  private readonly parser: Parser;
   protected remoteEtag = '';
   public webSyncInterval: number;
   public currentWebPromise: Promise<void> = Promise.resolve();
@@ -78,14 +78,13 @@ export class WebSyncedStore extends CrdtStore {
       throw new Error('Store should not sync without first pulling');
     }
 
-    const quads = await wrap(this.store.match()).toArray();
     const response = await this.fetch(this.webSource, {
       method: 'PUT',
       headers: {
         // https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/ETag#avoiding_mid-air_collisions
         'If-Match': this.remoteEtag,
       },
-      body: new Writer({ format: 'N-Quads' }).quadsToString(quads),
+      body: new Writer({ format: 'N-Quads' }).quadsToString(this.store.getQuads()),
     });
 
     if (!response.ok) {

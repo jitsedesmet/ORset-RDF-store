@@ -1,7 +1,6 @@
 {
   "ignores": [
     "@comunica/query-sparql",
-    "@types/jest",
     "depcheck"
   ]
 }

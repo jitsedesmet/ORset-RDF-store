@@ -4,10 +4,8 @@ import type * as RDF from '@rdfjs/types';
 import { RdfStore } from 'rdf-stores';
 import { DataFactoryUuid } from '../lib/DataFactoryUuid';
 import { WebSyncedStore } from '../lib/WebSyncedStore';
-import { startServer, stopServer, TEST_SERVER_PORT } from './public/webserver';
+import { startServer, stopServer, TEST_SERVER_PORT, webSource } from './public/webserver';
 import { getIter, getStoreIter, promiseWait } from './utils';
-
-const webSource = `http://localhost:${TEST_SERVER_PORT}/test.nq`;
 
 describe('System test: QuerySparql', () => {
   let engineA: QueryEngine;

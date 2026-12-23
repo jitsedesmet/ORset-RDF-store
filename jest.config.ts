@@ -6,20 +6,15 @@ const config: Config = {
     '/test/',
     '/node_modules/',
   ],
-  coverageProvider: 'babel',
   moduleFileExtensions: [
     'ts',
     'js',
   ],
-  testEnvironment: 'node',
   testMatch: [
     '<rootDir>/test/**/*-test.ts',
   ],
   transform: {
-    '\\.ts$': [ 'ts-jest', {
-      // Silences the advice to use isolatedModules, since that disables type-checking of tests
-      diagnostics: { ignoreCodes: [ 151002 ]},
-    }],
+    '\\.ts$': 'ts-jest',
   },
   // The default test timeout is not enough for engine tests, but is enough for packages
   testTimeout: 20_000,

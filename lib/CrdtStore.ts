@@ -1,20 +1,11 @@
 /* eslint-disable import/no-nodejs-modules */
 import { EventEmitter } from 'node:events';
-import type { ITimeZoneRepresentation } from '@comunica/types';
 import type { Quad, Store, Stream, Term } from '@rdfjs/types';
 import type { AsyncIterator } from 'asynciterator';
 import { wrap } from 'asynciterator';
 import { RdfStore } from 'rdf-stores';
 import type { DataFactoryUuid } from './DataFactoryUuid';
-import {
-  addDurationToDateTime,
-  defaultedDurationRepresentation,
-  parseDateTime,
-  serializeDateTime,
-  toDateTimeRepresentation,
-  toUTCDate,
-} from './dateTimeHelpers';
-import { attachEvent, CRDT, eventToPromise, prefixCrdt, termString, extractTimeZone } from './utils';
+import { attachEvent, CRDT, eventToPromise, getStampTime, prefixCrdt, stampTag, termString } from './utils';
 
 export interface CrdtStoreArgs {
   dataFactory: DataFactoryUuid;
@@ -130,8 +121,6 @@ export class CrdtStore implements Store {
       const DF = this.DF;
       const store = this.store;
       const now = this.now();
-      const timezone = extractTimeZone(now);
-      const nowAsString = serializeDateTime(toDateTimeRepresentation({ date: now, timeZone: timezone }));
       // Should remove the item itself, remove the add labels, and make remove labels with the same subj and pred
       const dataStream = wrap(stream).clone();
       const metaDataTriples = dataStream.clone()
@@ -151,7 +140,7 @@ export class CrdtStore implements Store {
                   push(data);
                   const deleteObject = this.expirationDuration <= 0 ?
                     data.object :
-                    DF.literal(`${data.object.value}--${nowAsString}`, DF.namedNode(CRDT.DT_STAMP_UUID));
+                    DF.literal(stampTag(data.object.value, now), DF.namedNode(CRDT.DT_STAMP_UUID));
                   push(DF.quad(reifier, DF.namedNode(CRDT.DELETE), deleteObject, graph));
                 });
                 metaDataStream.on('end', () => done());
@@ -268,26 +257,11 @@ export class CrdtStore implements Store {
       },
     });
     if (this.expirationDuration > 0) {
-      const now = this.now();
-      const defaultTimeZone: ITimeZoneRepresentation = extractTimeZone(now);
-      const currentTimeAsLiteral = toDateTimeRepresentation({ date: now, timeZone: defaultTimeZone });
-      // Remove old tombstones
-      removeTaggers = removeTaggers.filter((quad) => {
-        const tag = quad.object;
-        if (tag.termType !== 'Literal' || tag.datatype.value !== CRDT.DT_STAMP_UUID) {
-          return true;
-        }
-        // Value is concat of a uuid and a XSD:dateTime (https://www.w3.org/TR/xmlschema-2/#dateTime)
-        const [ _, timeStamp ] = tag.value.split('--');
-        const timeStampLiteral = parseDateTime(timeStamp);
-        const expiresAfter = addDurationToDateTime(
-          timeStampLiteral,
-          defaultedDurationRepresentation({ seconds: this.expirationDuration }),
-        );
-        // Valid only if expiresAfter is after now
-        return toUTCDate(expiresAfter, defaultTimeZone).getTime() >
-          toUTCDate(currentTimeAsLiteral, defaultTimeZone).getTime();
-      });
+      const oldestValidTime = this.now().getTime() - this.expirationDuration * 1_000;
+      // Remove old tombstones, malformed stamps are kept since dropping them could revive removed quads.
+      removeTaggers = removeTaggers.filter(({ object: tag }) =>
+        tag.termType !== 'Literal' || tag.datatype.value !== CRDT.DT_STAMP_UUID ||
+        !(getStampTime(tag.value) <= oldestValidTime));
     }
     await new Promise(resolve => newStore.import(removeTaggers).on('end', resolve));
 

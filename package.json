@@ -46,7 +46,6 @@
     "prepare": "husky && yarn run build"
   },
   "dependencies": {
-    "@comunica/types": "^5.6.1",
     "@rdfjs/types": "^2.0.1",
     "@types/n3": "^1.26.6",
     "asynciterator": "^3.12.3",
